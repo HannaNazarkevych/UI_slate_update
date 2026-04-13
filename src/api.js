@@ -106,7 +106,12 @@ export async function seedFixtureStates(originUniqueId) {
     const slates = slatesPayload.slates || [];
     const states = Array.from({ length: 4 }, (_, idx) => {
       const entry = slates[idx];
-      return entry ? stateFromSlateEntry(entry) : null;
+      if (!entry) return null;
+      return {
+        state: stateFromSlateEntry(entry),
+        beforeUrl: entry.before_url || '',
+        afterUrl: entry.after_url || '',
+      };
     });
     return { ok: true, states };
   } catch (error) {
@@ -114,7 +119,7 @@ export async function seedFixtureStates(originUniqueId) {
   }
 }
 
-export async function updateFixtureSlate(originUniqueId, fixtureIndex, action) {
+export async function updateFixtureSlate(originUniqueId, fixtureIndex, action, beforeUrl = null, afterUrl = null) {
   try {
     const { token, studioApiUrl } = await getStudioConnection(originUniqueId);
     const slatesPayload = await getStudioSlates(originUniqueId);
@@ -137,6 +142,9 @@ export async function updateFixtureSlate(originUniqueId, fixtureIndex, action) {
       slate.before_time = { enabled: true, time: past1h };
       slate.after_time = { enabled: false };
     }
+
+    if (beforeUrl !== null) slate.before_url = beforeUrl;
+    if (afterUrl !== null) slate.after_url = afterUrl;
 
     slatesPayload.slates = slates;
     const resp = await http.put(
